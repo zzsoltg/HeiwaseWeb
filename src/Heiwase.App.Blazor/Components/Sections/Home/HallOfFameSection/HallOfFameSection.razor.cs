@@ -47,32 +47,60 @@ public partial class HallOfFameSection : IAsyncDisposable
     {
         if (firstRender)
         {
-            Module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/animations.js");
-
-            if (Module is not null)
+            try
             {
-                await Module.InvokeVoidAsync("initAnimations");
+                Module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/animations.js");
+
+                if (Module is not null)
+                {
+                    await Module.InvokeVoidAsync("initAnimations");
+                }
+            }
+            catch (JSException ex)
+            {
+                Console.WriteLine($"Hiba az animációk betöltésekor: {ex.Message}");
             }
         }
 
         if (!TrackInitialized && Module is not null && Competitors.Count > 0)
         {
-            TrackInitialized = true;
-            await Module.InvokeVoidAsync("initTrack", CompetitorGridId);
-            await Module.InvokeVoidAsync("initTrack", SenpaiGridId);
-            StartTimer();
+            try
+            {
+                await Module.InvokeVoidAsync("initTrack", CompetitorGridId);
+                await Module.InvokeVoidAsync("initTrack", SenpaiGridId);
+                TrackInitialized = true;
+                StartTimer();
+            }
+            catch (JSException ex)
+            {
+                Console.WriteLine($"Hiba a csúszkák inicializálásakor: {ex.Message}");
+            }
         }
 
-        if (TrackResetPending && Module is not null)
+        if (TrackResetPending)
         {
             TrackResetPending = false;
-            await Module.InvokeVoidAsync("resetTrack", CompetitorGridId);
-            await Module.InvokeVoidAsync("resetTrack", SenpaiGridId);
-            IsAnimating = false;
 
-            if (!UserInteractionPaused)
+            try
             {
-                Timer?.Start();
+                if (Module is not null)
+                {
+                    await Module.InvokeVoidAsync("resetTrack", CompetitorGridId);
+                    await Module.InvokeVoidAsync("resetTrack", SenpaiGridId);
+                }
+
+                if (!UserInteractionPaused)
+                {
+                    Timer?.Start();
+                }
+            }
+            catch (JSException ex)
+            {
+                Console.WriteLine($"Hiba a csúszkák visszaállításakor: {ex.Message}");
+            }
+            finally
+            {
+                IsAnimating = false;
             }
         }
     }
@@ -110,9 +138,16 @@ public partial class HallOfFameSection : IAsyncDisposable
 
         if (Module is not null)
         {
-            var compTask = Module.InvokeAsync<object>("slideTrackRight", CompetitorGridId).AsTask();
-            var senpTask = Module.InvokeAsync<object>("slideTrackLeft", SenpaiGridId).AsTask();
-            await Task.WhenAll(compTask, senpTask);
+            try
+            {
+                var compTask = Module.InvokeVoidAsync("slideTrackRight", CompetitorGridId).AsTask();
+                var senpTask = Module.InvokeVoidAsync("slideTrackLeft", SenpaiGridId).AsTask();
+                await Task.WhenAll(compTask, senpTask);
+            }
+            catch (JSException ex)
+            {
+                Console.WriteLine($"Hiba az automatikus lapozás animációjakor: {ex.Message}");
+            }
         }
 
         PrevCompetitor();
@@ -217,7 +252,14 @@ public partial class HallOfFameSection : IAsyncDisposable
 
         if (Module is not null)
         {
-            await Module.InvokeAsync<object>(slidesLeft ? "slideTrackLeft" : "slideTrackRight", CompetitorGridId);
+            try
+            {
+                await Module.InvokeVoidAsync(slidesLeft ? "slideTrackLeft" : "slideTrackRight", CompetitorGridId).AsTask();
+            }
+            catch (JSException ex)
+            {
+                Console.WriteLine($"Hiba a versenyzők lapozásának animációjakor: {ex.Message}");
+            }
         }
 
         if (slidesLeft)
@@ -246,7 +288,14 @@ public partial class HallOfFameSection : IAsyncDisposable
 
         if (Module is not null)
         {
-            await Module.InvokeAsync<object>(slidesLeft ? "slideTrackLeft" : "slideTrackRight", SenpaiGridId);
+            try
+            {
+                await Module.InvokeVoidAsync(slidesLeft ? "slideTrackLeft" : "slideTrackRight", SenpaiGridId).AsTask();
+            }
+            catch (JSException ex)
+            {
+                Console.WriteLine($"Hiba a senpaiok lapozásának animációjakor: {ex.Message}");
+            }
         }
 
         if (slidesLeft)

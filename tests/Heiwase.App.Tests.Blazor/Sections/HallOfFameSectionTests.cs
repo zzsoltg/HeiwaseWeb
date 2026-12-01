@@ -9,6 +9,7 @@ using Heiwase.App.Shared.Models;
 using Heiwase.App.Tests.Blazor.Support;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
 
 namespace Heiwase.App.Tests.Blazor.Sections;
 
@@ -132,6 +133,68 @@ public sealed class HallOfFameSectionTests : SiteTestContext
     }
 
     [Fact]
+    public void Failed_Track_Initialization_Does_Not_Start_The_Timer()
+    {
+        _module.SetupVoid("initTrack", Grid).SetException(new JSException("init failed"));
+
+        var cut = RenderSection();
+        object section = Section(cut);
+
+        Assert.False(Get<bool>(section, "TrackInitialized"));
+        Assert.Null(typeof(HallOfFameSection).GetProperty("Timer", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(section));
+    }
+
+    [Fact]
+    public void Failed_Slide_Still_Advances_And_Releases_Animation_State()
+    {
+        _module.SetupVoid("slideTrackLeft", Grid).SetException(new JSException("slide failed"));
+        var cut = RenderSection();
+
+        cut.FindAll(".slider-nav-btn")[1].Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("Competitor 1", CompetitorNames(cut)[0]));
+        cut.WaitForAssertion(() => Assert.False(Get<bool>(Section(cut), "IsAnimating")));
+        _module.VerifyInvoke("resetTrack", calledTimes: 2);
+    }
+
+    [Fact]
+    public void Failed_Reset_Releases_Animation_State()
+    {
+        _module.SetupVoid("resetTrack", Grid).SetException(new JSException("reset failed"));
+        var cut = RenderSection();
+
+        cut.FindAll(".slider-nav-btn")[1].Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("Competitor 1", CompetitorNames(cut)[0]));
+        cut.WaitForAssertion(() => Assert.False(Get<bool>(Section(cut), "IsAnimating")));
+    }
+
+    [Fact]
+    public void Failed_Senpai_Slide_Still_Advances_And_Releases_Animation_State()
+    {
+        _module.SetupVoid("slideTrackLeft", "senpais-grid").SetException(new JSException("slide failed"));
+        var cut = RenderSection();
+
+        cut.FindAll(".slider-nav-btn")[3].Click();
+
+        cut.WaitForAssertion(() => Assert.Equal("Senpai 1", SenpaiNames(cut)[0]));
+        cut.WaitForAssertion(() => Assert.False(Get<bool>(Section(cut), "IsAnimating")));
+    }
+
+    [Fact]
+    public void Failed_Automatic_Slide_Still_Advances_And_Releases_Animation_State()
+    {
+        _module.SetupVoid("slideTrackRight", Grid).SetException(new JSException("slide failed"));
+        var cut = RenderSection();
+
+        Invoke(Section(cut), "OnTimerElapsed", null, null);
+
+        cut.WaitForAssertion(() => Assert.Equal("Competitor 5", CompetitorNames(cut)[0]));
+        Assert.Equal("Senpai 1", SenpaiNames(cut)[0]);
+        cut.WaitForAssertion(() => Assert.False(Get<bool>(Section(cut), "IsAnimating")));
+    }
+
+    [Fact]
     public void Next_Button_Shows_The_Following_Competitor_After_Sliding_Left()
     {
         var cut = RenderSection();
@@ -170,12 +233,12 @@ public sealed class HallOfFameSectionTests : SiteTestContext
     [Fact]
     public void A_Click_During_A_Running_Animation_Is_Ignored()
     {
-        var slide = _module.Setup<object>("slideTrackLeft", Grid);
+        var slide = _module.SetupVoid("slideTrackLeft", Grid);
         var cut = RenderSection();
 
         cut.FindAll(".slider-nav-btn")[1].Click();
         cut.FindAll(".slider-nav-btn")[1].Click();
-        slide.SetResult(new object());
+        slide.SetVoidResult();
 
         cut.WaitForAssertion(() => Assert.Equal("Competitor 1", CompetitorNames(cut)[0]));
         _module.VerifyInvoke("slideTrackLeft", calledTimes: 1);
