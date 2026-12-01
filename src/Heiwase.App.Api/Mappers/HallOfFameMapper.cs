@@ -20,8 +20,8 @@ internal static class HallOfFameMapper
             Id = entity.Id,
             Type = entity.Type,
             Order = entity.Order,
-            Names = new Dictionary<string, string>(entity.Name),
-            Titles = new Dictionary<string, string>(entity.Title),
+            Names = [with(entity.Name)],
+            Titles = [with(entity.Title)],
             Descriptions = entity.Description.ToDictionary(pair => pair.Key, pair => new List<string>(pair.Value)),
             ImagePath = entity.ImagePath
         };

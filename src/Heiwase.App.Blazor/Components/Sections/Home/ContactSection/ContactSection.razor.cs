@@ -183,7 +183,14 @@ public partial class ContactSection : IAsyncDisposable
 
         if (_module is not null && _widgetId is not null)
         {
-            await _module.InvokeVoidAsync("reset", _widgetId);
+            try
+            {
+                await _module.InvokeVoidAsync("reset", _widgetId);
+            }
+            catch (JSException ex)
+            {
+                Console.WriteLine($"Hiba a biztonsági ellenőrzés visszaállításakor: {ex.Message}");
+            }
         }
     }
 
