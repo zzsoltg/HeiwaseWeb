@@ -74,5 +74,9 @@
   {
     "outputFile": "Components/Shared/Dialogs/PictureShowDialog/PictureShowDialog.razor.css",
     "inputFile": "Components/Shared/Dialogs/PictureShowDialog/PictureShowDialog.razor.less"
+  },
+  {
+    "outputFile": "Components/Sections/Home/NewsSection/NewsSection.razor.css",
+    "inputFile": "Components/Sections/Home/NewsSection/NewsSection.razor.less"
   }
 ]
