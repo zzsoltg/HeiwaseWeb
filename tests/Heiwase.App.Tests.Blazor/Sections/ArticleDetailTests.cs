@@ -1,9 +1,11 @@
 using Bunit;
+
 using Heiwase.App.Blazor.Components.Pages;
 using Heiwase.App.Blazor.Services.Implementation;
 using Heiwase.App.Blazor.Services.Interface;
 using Heiwase.App.Shared.Models;
 using Heiwase.App.Tests.Blazor.Support;
+
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Heiwase.App.Tests.Blazor.Sections;
@@ -22,7 +24,9 @@ public sealed class ArticleDetailTests : SiteTestContext
         source.Detail.SetResult(new ArticleDto { Id = "first", Title = "Article title", MarkdownContent = "Hello **world**" });
         cut.WaitForAssertion(() => Assert.Equal("Article title", cut.Find("h1").TextContent));
         Assert.Equal("world", cut.Find(".article-content strong").TextContent);
-        Assert.Equal("/#news", cut.Find(".article-back").GetAttribute("href"));
+        Assert.All(cut.FindAll(".article-back"), link => Assert.Equal("/news", link.GetAttribute("href")));
+        Assert.NotEmpty(cut.FindAll(".article-page > main"));
+        Assert.NotEmpty(cut.FindAll(".article-page > footer"));
     }
 
     [Fact]

@@ -6,12 +6,18 @@
     scroll-margin-top: 100px;
 }
 
+.news-section-all {
+    min-height: 100vh;
+    min-height: 100svh;
+    padding-top: 140px;
+}
+
 .news-container {
     max-width: 1300px;
     margin: 0 auto;
 }
 
-.news-container h2 {
+.news-container h1, .news-container h2 {
     margin: 0;
     font-size: clamp(2.6rem, 5vw, 4rem);
     color: var(--text-light);
@@ -31,6 +37,7 @@
 .news-row {
     display: flex;
     gap: 24px;
+    transition: transform .3s ease;
 }
 
 .news-card {
@@ -49,7 +56,7 @@
     text-decoration: none;
     overflow: hidden;
     overflow-wrap: anywhere;
-    transition: flex-basis .6s ease, transform .3s ease;
+    transition: flex-basis .6s ease;
 
     > * {
         transition: opacity .4s ease;
@@ -74,10 +81,6 @@
         z-index: -1;
         background: linear-gradient(fade(@color-black, 35%), fade(@color-black, 70%));
     }
-}
-
-.news-card:hover {
-    transform: translateY(-4px);
 }
 
 .news-card:focus-visible, .news-retry:focus-visible {
@@ -108,6 +111,12 @@
     padding-top: 8px;
     color: var(--text-light);
     font-weight: 800;
+}
+
+.news-all-link {
+    display: inline-block;
+    margin-top: 2rem;
+    text-decoration: none;
 }
 
 .news-state {
@@ -141,6 +150,10 @@
 }
 
 @media (hover: hover) {
+    .news-row:hover {
+        transform: translateY(-4px);
+    }
+
     .news-card:hover::before, .news-card:hover::after,
     .news-card:focus-visible::before, .news-card:focus-visible::after {
         opacity: 1;
@@ -184,6 +197,7 @@
 @media (max-width: @breakpoint-mobile) {
     .news-grid { grid-template-columns: 1fr; }
     .news-card { padding: 24px; }
+    .news-section-preview .news-row:nth-child(2) .news-card:nth-child(n + 2) { display: none; }
 
     .news-card.is-active::before, .news-card.is-active::after {
         opacity: 1;
@@ -191,7 +205,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .news-card, .news-card > *, .news-card::before, .news-card::after { transition: none; }
-    .news-card:hover { transform: none; }
+    .news-row, .news-card, .news-card > *, .news-card::before, .news-card::after { transition: none; }
+    .news-row:hover { transform: none; }
     .news-spinner { animation: none; }
 }

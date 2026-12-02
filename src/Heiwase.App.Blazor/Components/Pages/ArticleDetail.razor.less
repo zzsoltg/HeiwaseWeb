@@ -1,8 +1,17 @@
+@import "../../wwwroot/css/_variables.less";
+
 .article-page {
-    min-height: 60vh;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100svh;
+    color: var(--text-light);
+    background: var(--primary-grad);
+}
+
+.article-main {
+    flex: 1;
     padding: 140px 24px 80px;
-    color: #222;
-    background: #fff;
 }
 
 .article-container {
@@ -14,25 +23,25 @@
 .article-back {
     display: inline-block;
     margin: 0 0 2rem;
-    color: #004aad;
+    color: var(--text-light);
     font-weight: 700;
     text-decoration: underline;
     text-underline-offset: .15em;
 }
 
 .article-back:focus-visible, .article-state button:focus-visible {
-    outline: 3px solid #004aad;
+    outline: 3px solid @color-text-light;
     outline-offset: 4px;
 }
 
 .article-header {
     margin-bottom: 2rem;
     padding-bottom: 1.5rem;
-    border-bottom: 2px solid #e4e6f0;
+    border-bottom: 2px solid fade(@color-text-light, 40%);
 }
 
 .article-header time {
-    color: #515668;
+    color: var(--text-light);
     font-weight: 600;
 }
 
@@ -58,7 +67,7 @@
 .article-content ::deep h4, .article-content ::deep h5,
 .article-content ::deep h6 {
     margin: 1.5em 0 .45em;
-    color: #222;
+    color: var(--text-light);
     line-height: 1.15;
     overflow-wrap: anywhere;
 }
@@ -70,21 +79,21 @@
 .article-content ::deep h6 { font-size: 1.1rem; }
 
 .article-content ::deep a {
-    color: #004aad;
+    color: var(--text-light);
     text-decoration: underline;
     text-underline-offset: .15em;
 }
 
 .article-content ::deep a:focus-visible {
-    outline: 3px solid #004aad;
+    outline: 3px solid @color-text-light;
     outline-offset: 3px;
 }
 
 .article-content ::deep blockquote {
     margin: 1.5rem 0;
     padding: 1rem 1.5rem;
-    border-left: 4px solid #3533cd;
-    background: #f1f3fb;
+    border-left: 4px solid @color-text-light;
+    background: fade(@color-text-light, 10%);
 }
 
 .article-content ::deep blockquote p:last-child {
@@ -108,7 +117,7 @@
 .article-content ::deep code {
     padding: .1em .3em;
     border-radius: 4px;
-    background: #eef0f6;
+    background: fade(@color-text-light, 15%);
     font-family: monospace;
 }
 
@@ -117,7 +126,7 @@
     overflow-x: auto;
     padding: 1rem;
     border-radius: 10px;
-    background: #eef0f6;
+    background: fade(@color-text-light, 15%);
 }
 
 .article-content ::deep pre code { padding: 0; }
@@ -138,7 +147,7 @@
     border: 1px solid #bdc3d1;
 }
 
-.article-content ::deep th { background: #eef0f6; }
+.article-content ::deep th { background: fade(@color-text-light, 15%); }
 .article-content ::deep hr {
     margin: 2rem 0;
     border: 0;
@@ -173,7 +182,7 @@
 }
 
 @media (max-width: 768px) {
-    .article-page { padding: 105px 16px 60px; }
+    .article-main { padding: 105px 16px 60px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

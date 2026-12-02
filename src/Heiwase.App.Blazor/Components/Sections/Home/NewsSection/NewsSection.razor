@@ -1,6 +1,17 @@
-<section id="news" class="section-padding news-section">
+@if (ShowAll)
+{
+    <PageTitle>@L["News"] | Heiwase Karate Szeged</PageTitle>
+}
+<section id="news" class="section-padding news-section @(ShowAll ? "news-section-all" : "news-section-preview")">
     <div class="news-container">
-        <h2>@L["News"]</h2>
+        @if (ShowAll)
+        {
+            <h1>@L["News"]</h1>
+        }
+        else
+        {
+            <h2>@L["News"]</h2>
+        }
         <p class="news-intro">@L["NewsIntro"]</p>
         @if (_loading)
         {
@@ -44,6 +55,10 @@
                     </div>
                 }
             </div>
+        }
+        @if (!ShowAll)
+        {
+            <a class="btn-info news-all-link" href="/news">@L["AllNews"] <span aria-hidden="true">→</span></a>
         }
     </div>
 </section>

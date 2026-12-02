@@ -1,15 +1,73 @@
+using System.Globalization;
+
 using Bunit;
+
 using Heiwase.App.Blazor.Components.Sections.Home.NewsSection;
 using Heiwase.App.Blazor.Services.Implementation;
 using Heiwase.App.Blazor.Services.Interface;
 using Heiwase.App.Shared.Models;
 using Heiwase.App.Tests.Blazor.Support;
+
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Heiwase.App.Tests.Blazor.Sections;
 
 public sealed class NewsSectionTests : SiteTestContext
 {
+    [Fact]
+    public void ShowsOnlySixMostRecentArticles()
+    {
+        var source = new FakeArticles();
+        source.List.SetResult([
+            .. Enumerable.Range(1, 8).Select(day => new ArticleDto
+            {
+                Id = day.ToString(CultureInfo.InvariantCulture),
+                Title = $"Article {day}",
+                MarkdownContent = "Text",
+                CreatedAt = new DateTime(2026, 1, day)
+            })
+        ]);
+        Services.AddSingleton<IArticleService>(source);
+        Services.AddSingleton<IArticleMarkdownRenderer, ArticleMarkdownRenderer>();
+
+        var cut = Render<NewsSection>();
+
+        Assert.Equal(
+            ["Article 8", "Article 7", "Article 6", "Article 5", "Article 4", "Article 3"],
+            cut.FindAll(".news-card h3").Select(heading => heading.TextContent));
+        Assert.Equal("/news", cut.Find(".news-all-link").GetAttribute("href"));
+    }
+
+    [Fact]
+    public void NewsPageShowsEveryArticleInDateOrder()
+    {
+        var source = new FakeArticles();
+        source.List.SetResult([
+            .. Enumerable.Range(1, 8).Select(day => new ArticleDto
+            {
+                Id = day.ToString(CultureInfo.InvariantCulture),
+                Title = $"Article {day}",
+                MarkdownContent = "Text",
+                CreatedAt = new DateTime(2026, 1, day)
+            })
+        ]);
+        Services.AddSingleton<IArticleService>(source);
+        Services.AddSingleton<IArticleMarkdownRenderer, ArticleMarkdownRenderer>();
+
+        var pageType = typeof(NewsSection).Assembly.GetTypes().SingleOrDefault(type =>
+            Attribute.GetCustomAttributes(type, typeof(RouteAttribute))
+                .OfType<RouteAttribute>().Any(route => route.Template == "/news"));
+        Assert.NotNull(pageType);
+
+        var cut = Render<DynamicComponent>(parameters => parameters.Add(p => p.Type, pageType));
+
+        Assert.Equal(
+            ["Article 8", "Article 7", "Article 6", "Article 5", "Article 4", "Article 3", "Article 2", "Article 1"],
+            cut.FindAll(".news-card h3").Select(heading => heading.TextContent));
+        Assert.Empty(cut.FindAll(".news-all-link"));
+    }
+
     [Fact]
     public void ShowsLoadingThenSortedArticlesWithLinksAndPlainText()
     {
@@ -93,6 +151,7 @@ public sealed class NewsSectionTests : SiteTestContext
         Services.AddSingleton<IArticleMarkdownRenderer, ArticleMarkdownRenderer>();
         var cut = Render<NewsSection>();
         Assert.Equal("Hírek", cut.Find("h2").TextContent);
+        Assert.Contains("Összes hír", cut.Find(".news-all-link").TextContent);
         Assert.Empty(cut.FindAll(".news-card img"));
         Assert.Equal("<img src=x onerror=alert(1)>", cut.Find(".news-card h3").TextContent);
     }

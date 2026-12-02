@@ -11,6 +11,7 @@ namespace Heiwase.App.Blazor.Components.Sections.Home.NewsSection;
 public sealed partial class NewsSection : IAsyncDisposable
 {
     private const int ColumnCount = 3;
+    private const int MaximumArticleCount = 6;
 
     private readonly CancellationTokenSource _cancellation = new();
     private DotNetObjectReference<NewsSection>? _selfReference;
@@ -21,6 +22,9 @@ public sealed partial class NewsSection : IAsyncDisposable
     private bool _loading = true;
     private bool _error;
     private bool _observePending;
+
+    [Parameter]
+    public bool ShowAll { get; set; }
 
     [Inject]
     public IArticleService Articles { get; set; } = default!;
@@ -99,6 +103,7 @@ public sealed partial class NewsSection : IAsyncDisposable
             _rows = [.. articles
                 .OrderByDescending(a => a.CreatedAt)
                 .ThenBy(a => a.Id, StringComparer.Ordinal)
+                .Take(ShowAll ? int.MaxValue : MaximumArticleCount)
                 .Select(a => new NewsCard(a, Markdown.CreateExcerpt(a.MarkdownContent), Markdown.GetFirstImageUrl(a.MarkdownContent)))
                 .Chunk(ColumnCount)];
             _observePending = _rows.Length > 0;
