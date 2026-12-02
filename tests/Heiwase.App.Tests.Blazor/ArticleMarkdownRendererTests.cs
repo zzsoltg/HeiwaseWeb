@@ -57,6 +57,14 @@ public sealed class ArticleMarkdownRendererTests
     }
 
     [Fact]
+    public void FindsFirstApprovedImage()
+    {
+        const string approved = "https://heiwasemedia.blob.core.windows.net/public-media/img/one.jpg";
+        Assert.Equal(approved, _renderer.GetFirstImageUrl($"Text\n\n![Bad](https://evil.example/a.jpg)\n\n![One]({approved})"));
+        Assert.Null(_renderer.GetFirstImageUrl("Only text ![Bad](https://evil.example/a.jpg)"));
+    }
+
+    [Fact]
     public void PrefixesFragmentIdentifiersAndKeepsFootnotesUsable()
     {
         var document = new HtmlParser().ParseDocument(_renderer.Render("# Heading\n\nA note.[^1]\n\n[^1]: Note text"));

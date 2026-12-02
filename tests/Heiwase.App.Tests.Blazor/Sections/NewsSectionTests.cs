@@ -30,6 +30,27 @@ public sealed class NewsSectionTests : SiteTestContext
     }
 
     [Fact]
+    public void ExposesFirstArticleImageAsCardBackgroundAndTracksActiveCard()
+    {
+        const string image = "https://heiwasemedia.blob.core.windows.net/public-media/img/one.jpg";
+        var source = new FakeArticles();
+        source.List.SetResult([
+            new() { Id = "a", Title = "With", MarkdownContent = $"Text\n\n![One]({image})", CreatedAt = new DateTime(2026, 1, 1) },
+            new() { Id = "b", Title = "Without", MarkdownContent = "Text", CreatedAt = new DateTime(2025, 1, 1) }
+        ]);
+        Services.AddSingleton<IArticleService>(source);
+        Services.AddSingleton<IArticleMarkdownRenderer, ArticleMarkdownRenderer>();
+        var cut = Render<NewsSection>();
+        cut.WaitForAssertion(() => Assert.Equal(2, cut.FindAll(".news-card").Count));
+        Assert.Contains(image, cut.FindAll(".news-card")[0].GetAttribute("style"));
+        Assert.Null(cut.FindAll(".news-card")[1].GetAttribute("style"));
+
+        cut.InvokeAsync(() => cut.Instance.SetActiveArticleAsync("b"));
+        Assert.DoesNotContain("is-active", cut.FindAll(".news-card")[0].ClassName);
+        Assert.Contains("is-active", cut.FindAll(".news-card")[1].ClassName);
+    }
+
+    [Fact]
     public void ShowsEmptyState()
     {
         var source = new FakeArticles();

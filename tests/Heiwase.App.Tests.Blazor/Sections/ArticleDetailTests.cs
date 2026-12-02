@@ -79,6 +79,7 @@ public sealed class ArticleDetailTests : SiteTestContext
     {
         public string Render(string markdown) => throw new InvalidOperationException("Sanitization failed");
         public string CreateExcerpt(string markdown, int maxTextElements = 160) => throw new NotSupportedException();
+        public string? GetFirstImageUrl(string markdown) => throw new NotSupportedException();
     }
 
     private sealed class SwitchingArticles : IArticleService

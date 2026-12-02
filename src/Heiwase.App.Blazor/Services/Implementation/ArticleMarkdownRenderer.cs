@@ -115,6 +115,14 @@ public sealed partial class ArticleMarkdownRenderer : IArticleMarkdownRenderer
         return excerpt.TrimEnd() + "…";
     }
 
+    public string? GetFirstImageUrl(string markdown)
+    {
+        var document = new HtmlParser().ParseDocument(Markdown.ToHtml(markdown, Pipeline));
+        return document.QuerySelectorAll("img")
+            .Select(image => image.GetAttribute("src"))
+            .FirstOrDefault(IsAllowedImage);
+    }
+
     [GeneratedRegex(@"\s+")]
     private static partial Regex Whitespace();
 
