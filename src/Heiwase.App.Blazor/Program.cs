@@ -31,7 +31,12 @@ if (!Uri.TryCreate(apiBaseUrl.EndsWith('/') ? apiBaseUrl : $"{apiBaseUrl}/", Uri
 var turnstileSiteKey = builder.Configuration["Turnstile:SiteKey"]?.Trim();
 if (string.IsNullOrEmpty(turnstileSiteKey))
 {
-    throw new InvalidOperationException("Turnstile:SiteKey must be configured in appsettings.json.");
+    if (!builder.HostEnvironment.IsDevelopment())
+    {
+        throw new InvalidOperationException("Turnstile:SiteKey must be configured in appsettings.json.");
+    }
+
+    turnstileSiteKey = string.Empty;
 }
 
 builder.Services.AddScoped<IHallOfFameService>(sp => new HallOfFameService(new HttpClient { BaseAddress = apiBaseAddress }));
@@ -44,7 +49,16 @@ builder.Services.AddRadzenComponents();
 builder.Services.AddLocalization(options => options.ResourcesPath = "Resources");
 var host = builder.Build();
 var jsInterop = host.Services.GetRequiredService<IJSRuntime>();
-var result = await jsInterop.InvokeAsync<string>("localStorage.getItem", "blazorCulture");
+string? result = null;
+
+try
+{
+    result = await jsInterop.InvokeAsync<string>("localStorage.getItem", "blazorCulture");
+}
+catch (JSException ex)
+{
+    Console.WriteLine($"Hiba a nyelvbeállítás beolvasásakor: {ex.Message}");
+}
 
 CultureInfo culture;
 

@@ -21,7 +21,7 @@ permissions:
 
 env:
   AZURE_FUNCTIONAPP_NAME: 'func-heiwase-hg2gr2co'
-  DOTNET_VERSION: '10.0.x'
+  DOTNET_VERSION: '11.0.x'
   PROJECT_PATH: 'src/Heiwase.App.Api'
   OUTPUT_PATH: '${{ github.workspace }}/output'
 

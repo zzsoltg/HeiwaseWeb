@@ -25,9 +25,10 @@ public sealed class ContactSectionTests : SiteTestContext
     private BunitJSModuleInterop _turnstileModule = default!;
     private readonly StubHttpHandler _http = StubHttpHandler.Status(HttpStatusCode.OK);
 
-    private IRenderedComponent<ContactSection> RenderForm(StubHttpHandler? handler = null)
+    private IRenderedComponent<ContactSection> RenderForm(StubHttpHandler? handler = null, Action<BunitJSModuleInterop>? configureModule = null)
     {
         _turnstileModule = JSInterop.SetupModule("./js/turnstile.js");
+        configureModule?.Invoke(_turnstileModule);
         Services.AddSingleton(new TurnstileSettings("test-site-key"));
         Services.AddSingleton<IApplicationFormService>(new ApplicationFormService((handler ?? _http).CreateClient()));
         return Render<ContactSection>();
@@ -230,6 +231,24 @@ public sealed class ContactSectionTests : SiteTestContext
         Assert.Empty(cut.FindAll(".form-error-message.form-message-visible"));
         Assert.Equal(string.Empty, cut.Find("input[placeholder='Full Name']").GetAttribute("value") ?? string.Empty);
         Assert.False(IsChecked(cut, Adult));
+    }
+
+    [Fact]
+    public void A_Captcha_Reset_Failure_Does_Not_Hide_A_Successful_Submission()
+    {
+        var cut = RenderForm(configureModule: module =>
+        {
+            module.Setup<string>("render", _ => true).SetResult("widget-id");
+            module.SetupVoid("reset", "widget-id").SetException(new JSException("reset failed"));
+        });
+        Fill(cut);
+        SolveCaptcha(cut);
+
+        cut.Find("form").Submit();
+
+        cut.WaitForAssertion(() => Assert.Single(cut.FindAll(".form-success-message.form-message-visible")));
+        Assert.Single(_http.Requests);
+        _turnstileModule.VerifyInvoke("reset");
     }
 
     [Fact]
