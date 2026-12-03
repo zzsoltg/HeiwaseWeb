@@ -1,0 +1,42 @@
+@page "/news/{Id}"
+<PageTitle>@(_article?.Title ?? L["Article"].Value) | Heiwase Karate Szeged</PageTitle>
+<div class="article-page">
+    <main class="article-main">
+        <div class="article-container">
+            <a class="article-back" href="/news">← @L["Back"]</a>
+            @if (_loading)
+            {
+                <h1>@L["Article"]</h1>
+                <div class="article-state" role="status"><span class="article-spinner" aria-hidden="true"></span>@L["Loading"]</div>
+            }
+            else if (_error)
+            {
+                <h1>@L["Article"]</h1>
+                <div class="article-state" role="alert">
+                    <p>@L["ArticleError"]</p>
+                    <button type="button" @onclick="LoadAsync">@L["Retry"]</button>
+                </div>
+            }
+            else if (_article is null)
+            {
+                <h1>@L["Article"]</h1>
+                <p class="article-not-found">@L["NotFound"]</p>
+            }
+            else
+            {
+                <article>
+                    <header class="article-header">
+                        @if (_article.CreatedAt != default)
+                        {
+                            <time datetime="@_article.CreatedAt.ToString("O", CultureInfo.InvariantCulture)">@_article.CreatedAt.ToString("D", CultureInfo.CurrentCulture)</time>
+                        }
+                        <h1>@_article.Title</h1>
+                    </header>
+                    <div class="article-content">@((MarkupString)_html)</div>
+                </article>
+                <a class="article-back" href="/news">← @L["Back"]</a>
+            }
+        </div>
+    </main>
+    <SiteFooter />
+</div>

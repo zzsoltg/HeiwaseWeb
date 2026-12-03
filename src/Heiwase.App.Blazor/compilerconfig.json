@@ -4,79 +4,83 @@
     "inputFile": "wwwroot/css/app.less"
   },
   {
-    "outputFile": "Components/Pages/AboutSection/AboutSection.razor.css",
-    "inputFile": "Components/Pages/AboutSection/AboutSection.razor.less"
+    "outputFile": "Components/Sections/Home/AboutSection/AboutSection.razor.css",
+    "inputFile": "Components/Sections/Home/AboutSection/AboutSection.razor.less"
   },
   {
-    "outputFile": "Components/Pages/CoachesSection/CoachesSection.razor.css",
-    "inputFile": "Components/Pages/CoachesSection/CoachesSection.razor.less"
+    "outputFile": "Components/Sections/Home/CoachesSection/CoachesSection.razor.css",
+    "inputFile": "Components/Sections/Home/CoachesSection/CoachesSection.razor.less"
   },
   {
-    "outputFile": "Components/Pages/ContactSection/ContactSection.razor.css",
-    "inputFile": "Components/Pages/ContactSection/ContactSection.razor.less"
+    "outputFile": "Components/Sections/Home/ContactSection/ContactSection.razor.css",
+    "inputFile": "Components/Sections/Home/ContactSection/ContactSection.razor.less"
   },
   {
-    "outputFile": "Components/Pages/HallOfFameSection/HallOfFameSection.razor.css",
-    "inputFile": "Components/Pages/HallOfFameSection/HallOfFameSection.razor.less"
+    "outputFile": "Components/Sections/Home/HallOfFameSection/HallOfFameSection.razor.css",
+    "inputFile": "Components/Sections/Home/HallOfFameSection/HallOfFameSection.razor.less"
   },
   {
-    "outputFile": "Components/Pages/HeroSection/HeroSection.razor.css",
-    "inputFile": "Components/Pages/HeroSection/HeroSection.razor.less"
+    "outputFile": "Components/Sections/Home/HeroSection/HeroSection.razor.css",
+    "inputFile": "Components/Sections/Home/HeroSection/HeroSection.razor.less"
   },
   {
-    "outputFile": "Components/Pages/MwkszSection/MwkszSection.razor.css",
-    "inputFile": "Components/Pages/MwkszSection/MwkszSection.razor.less"
+    "outputFile": "Components/Sections/Home/MwkszSection/MwkszSection.razor.css",
+    "inputFile": "Components/Sections/Home/MwkszSection/MwkszSection.razor.less"
   },
   {
-    "outputFile": "Components/Pages/MwkszSection/MwkszGallerySlider.razor.css",
-    "inputFile": "Components/Pages/MwkszSection/MwkszGallerySlider.razor.less"
+    "outputFile": "Components/Shared/MwkszGallery/MwkszGallerySlider.razor.css",
+    "inputFile": "Components/Shared/MwkszGallery/MwkszGallerySlider.razor.less"
   },
   {
-    "outputFile": "Components/Pages/MwkszSection/GalleryPicture.razor.css",
-    "inputFile": "Components/Pages/MwkszSection/GalleryPicture.razor.less"
+    "outputFile": "Components/Shared/MwkszGallery/GalleryPicture.razor.css",
+    "inputFile": "Components/Shared/MwkszGallery/GalleryPicture.razor.less"
   },
   {
-    "outputFile": "Components/Pages/NavigationMenu/NavigationMenu.razor.css",
-    "inputFile": "Components/Pages/NavigationMenu/NavigationMenu.razor.less"
+    "outputFile": "Components/Layout/NavigationMenu.razor.css",
+    "inputFile": "Components/Layout/NavigationMenu.razor.less"
   },
   {
-    "outputFile": "Components/Pages/SiteFooter/SiteFooter.razor.css",
-    "inputFile": "Components/Pages/SiteFooter/SiteFooter.razor.less"
+    "outputFile": "Components/Shared/SiteFooter/SiteFooter.razor.css",
+    "inputFile": "Components/Shared/SiteFooter/SiteFooter.razor.less"
   },
   {
-    "outputFile": "Components/Pages/SocialSection/SocialSection.razor.css",
-    "inputFile": "Components/Pages/SocialSection/SocialSection.razor.less"
+    "outputFile": "Components/Sections/Home/SocialSection/SocialSection.razor.css",
+    "inputFile": "Components/Sections/Home/SocialSection/SocialSection.razor.less"
   },
   {
-    "outputFile": "Components/Pages/StickyCta/StickyCta.razor.css",
-    "inputFile": "Components/Pages/StickyCta/StickyCta.razor.less"
+    "outputFile": "Components/Shared/StickyCta/StickyCta.razor.css",
+    "inputFile": "Components/Shared/StickyCta/StickyCta.razor.less"
   },
   {
-    "outputFile": "Components/Pages/TimetableSection/TimetableSection.razor.css",
-    "inputFile": "Components/Pages/TimetableSection/TimetableSection.razor.less"
+    "outputFile": "Components/Sections/Home/TimetableSection/TimetableSection.razor.css",
+    "inputFile": "Components/Sections/Home/TimetableSection/TimetableSection.razor.less"
   },
   {
-    "outputFile": "Components/Pages/WhyUsSection/WhyUsSection.razor.css",
-    "inputFile": "Components/Pages/WhyUsSection/WhyUsSection.razor.less"
+    "outputFile": "Components/Sections/Home/WhyUsSection/WhyUsSection.razor.css",
+    "inputFile": "Components/Sections/Home/WhyUsSection/WhyUsSection.razor.less"
   },
   {
-    "outputFile": "Components/Layout/LanguageSelector/LanguageSelector.razor.css",
-    "inputFile": "Components/Layout/LanguageSelector/LanguageSelector.razor.less"
+    "outputFile": "Components/Layout/LanguageSelector.razor.css",
+    "inputFile": "Components/Layout/LanguageSelector.razor.less"
   },
   {
-    "outputFile": "Components/Pages/DojoSection/DojoSection.razor.css",
-    "inputFile": "Components/Pages/DojoSection/DojoSection.razor.less"
+    "outputFile": "Components/Sections/Home/DojoSection/DojoSection.razor.css",
+    "inputFile": "Components/Sections/Home/DojoSection/DojoSection.razor.less"
   },
   {
-    "outputFile": "Components/Shared/DojoVideoDialog/DojoVideoDialog.razor.css",
-    "inputFile": "Components/Shared/DojoVideoDialog/DojoVideoDialog.razor.less"
+    "outputFile": "Components/Shared/Dialogs/DojoVideoDialog/DojoVideoDialog.razor.css",
+    "inputFile": "Components/Shared/Dialogs/DojoVideoDialog/DojoVideoDialog.razor.less"
   },
   {
-    "outputFile": "Components/Layout/NavigationMenu/NavigationMenu.razor.css",
-    "inputFile": "Components/Layout/NavigationMenu/NavigationMenu.razor.less"
+    "outputFile": "Components/Shared/Dialogs/PictureShowDialog/PictureShowDialog.razor.css",
+    "inputFile": "Components/Shared/Dialogs/PictureShowDialog/PictureShowDialog.razor.less"
   },
   {
-    "outputFile": "Components/Shared/PictureShowDialog/PictureShowDialog.razor.css",
-    "inputFile": "Components/Shared/PictureShowDialog/PictureShowDialog.razor.less"
+    "outputFile": "Components/Sections/Home/NewsSection/NewsSection.razor.css",
+    "inputFile": "Components/Sections/Home/NewsSection/NewsSection.razor.less"
+  },
+  {
+    "outputFile": "Components/Pages/ArticleDetail.razor.css",
+    "inputFile": "Components/Pages/ArticleDetail.razor.less"
   }
 ]

@@ -1,0 +1,64 @@
+@if (ShowAll)
+{
+    <PageTitle>@L["News"] | Heiwase Karate Szeged</PageTitle>
+}
+<section id="news" class="section-padding news-section @(ShowAll ? "news-section-all" : "news-section-preview")">
+    <div class="news-container">
+        @if (ShowAll)
+        {
+            <h1>@L["News"]</h1>
+        }
+        else
+        {
+            <h2>@L["News"]</h2>
+        }
+        <p class="news-intro">@L["NewsIntro"]</p>
+        @if (_loading)
+        {
+            <div class="news-state" role="status"><span class="news-spinner" aria-hidden="true"></span>@L["Loading"]</div>
+        }
+        else if (_error)
+        {
+            <div class="news-state" role="alert">
+                <p>@L["Error"]</p>
+                <button type="button" class="news-retry" @onclick="LoadAsync">@L["Retry"]</button>
+            </div>
+        }
+        else if (_rows.Length == 0)
+        {
+            <p class="news-empty">@L["Empty"]</p>
+        }
+        else
+        {
+            <div class="news-grid" @ref="_grid">
+                @foreach (var row in _rows)
+                {
+                    <div class="news-row">
+                        @foreach (var card in row)
+                        {
+                            <a class="news-card@(card.Article.Id == _activeArticleId ? " is-active" : string.Empty)"
+                               href="@($"/news/{Uri.EscapeDataString(card.Article.Id)}")"
+                               data-article-id="@card.Article.Id"
+                               style="@card.BackgroundStyle">
+                                @if (card.Article.CreatedAt != default)
+                                {
+                                    <time datetime="@card.Article.CreatedAt.ToString("O", CultureInfo.InvariantCulture)">@card.Article.CreatedAt.ToString("D", CultureInfo.CurrentCulture)</time>
+                                }
+                                <h3>@card.Article.Title</h3>
+                                @if (!string.IsNullOrEmpty(card.Excerpt))
+                                {
+                                    <p>@card.Excerpt</p>
+                                }
+                                <span class="news-more">@L["ReadArticle"] <span aria-hidden="true">→</span></span>
+                            </a>
+                        }
+                    </div>
+                }
+            </div>
+        }
+        @if (!ShowAll)
+        {
+            <a class="btn-info news-all-link" href="/news">@L["AllNews"] <span aria-hidden="true">→</span></a>
+        }
+    </div>
+</section>
