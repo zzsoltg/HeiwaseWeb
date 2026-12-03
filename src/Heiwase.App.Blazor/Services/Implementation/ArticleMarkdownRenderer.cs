@@ -27,12 +27,9 @@ public sealed partial class ArticleMarkdownRenderer : IArticleMarkdownRenderer
         var document = new HtmlParser().ParseDocument(sanitizer.Sanitize(Markdown.ToHtml(markdown, Pipeline)));
         var body = document.Body!;
 
-        foreach (var image in body.QuerySelectorAll("img"))
+        foreach (var image in body.QuerySelectorAll("img").Where(image => !IsAllowedImage(image.GetAttribute("src"))))
         {
-            if (!IsAllowedImage(image.GetAttribute("src")))
-            {
-                image.Replace(document.CreateTextNode(image.GetAttribute("alt") ?? string.Empty));
-            }
+            image.Replace(document.CreateTextNode(image.GetAttribute("alt") ?? string.Empty));
         }
 
         foreach (var input in body.QuerySelectorAll("input"))
