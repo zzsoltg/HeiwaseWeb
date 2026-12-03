@@ -39,9 +39,10 @@ if (string.IsNullOrEmpty(turnstileSiteKey))
     turnstileSiteKey = string.Empty;
 }
 
-builder.Services.AddScoped<IHallOfFameService>(sp => new HallOfFameService(new HttpClient { BaseAddress = apiBaseAddress }));
-builder.Services.AddScoped<IApplicationFormService>(sp => new ApplicationFormService(new HttpClient { BaseAddress = apiBaseAddress }));
-builder.Services.AddScoped<IArticleService>(sp => new ArticleService(new HttpClient { BaseAddress = apiBaseAddress }));
+builder.Services.AddKeyedScoped<HttpClient>("api", (_, _) => new HttpClient { BaseAddress = apiBaseAddress });
+builder.Services.AddScoped<IHallOfFameService>(sp => new HallOfFameService(sp.GetRequiredKeyedService<HttpClient>("api")));
+builder.Services.AddScoped<IApplicationFormService>(sp => new ApplicationFormService(sp.GetRequiredKeyedService<HttpClient>("api")));
+builder.Services.AddScoped<IArticleService>(sp => new ArticleService(sp.GetRequiredKeyedService<HttpClient>("api")));
 builder.Services.AddSingleton<IArticleMarkdownRenderer, ArticleMarkdownRenderer>();
 builder.Services.AddSingleton(new TurnstileSettings(turnstileSiteKey));
 builder.Services.AddRadzenComponents();
