@@ -2,6 +2,8 @@ using System.Globalization;
 
 using Bunit;
 
+using Heiwase.App.Blazor.Configuration;
+
 using Microsoft.Extensions.DependencyInjection;
 
 using Radzen;
@@ -26,6 +28,7 @@ public abstract class SiteTestContext : BunitContext
 
         JSInterop.Mode = JSRuntimeMode.Loose;
         Services.AddLocalization(options => options.ResourcesPath = "Resources");
+        Services.AddSingleton(new SeoSettings("https://example.test/"));
         Services.AddRadzenComponents();
     }
 

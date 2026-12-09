@@ -1,5 +1,13 @@
 @page "/news/{Id}"
 <PageTitle>@(_article?.Title ?? L["Article"].Value) | Heiwase Karate Szeged</PageTitle>
+@if (_article is not null)
+{
+    <SeoHead Title="@_article.Title" Description="@SeoDescription" Path="@($"news/{Uri.EscapeDataString(_article.Id)}")" Image="@SeoImage" Type="article" Article="@_article" />
+}
+else if (!_loading)
+{
+    <HeadContent><meta name="robots" content="noindex" /></HeadContent>
+}
 <div class="article-page">
     <main class="article-main">
         <div class="article-container">

@@ -16,6 +16,35 @@ public sealed partial class ArticleDetail : IDisposable
     private bool _loading = true;
     private bool _error;
     private int _generation;
+    private const string DefaultSeoImage = "https://heiwasemedia.blob.core.windows.net/public-media/img/logo.png";
+
+    private string SeoDescription
+    {
+        get
+        {
+            if (!string.IsNullOrWhiteSpace(_article?.Summary))
+            {
+                return _article.Summary;
+            }
+
+            var excerpt = Markdown.CreateExcerpt(_article?.MarkdownContent ?? string.Empty);
+            return string.IsNullOrWhiteSpace(excerpt) ? _article?.Title ?? string.Empty : excerpt;
+        }
+    }
+
+    private string SeoImage
+    {
+        get
+        {
+            if (PublicMediaUrl.IsAllowedForMetadata(_article?.CoverImageUrl))
+            {
+                return _article!.CoverImageUrl!;
+            }
+
+            var image = Markdown.GetFirstImageUrl(_article?.MarkdownContent ?? string.Empty);
+            return PublicMediaUrl.IsAllowedForMetadata(image) ? image! : DefaultSeoImage;
+        }
+    }
 
     [Parameter]
     public string Id { get; set; } = string.Empty;

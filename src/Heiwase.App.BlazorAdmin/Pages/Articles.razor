@@ -1,0 +1,134 @@
+@page "/articles"
+@using System.Net
+@using System.Text.Json
+@using Heiwase.App.BlazorAdmin.Services
+@using Heiwase.App.Shared.Models
+@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Administrator")]
+@inject ArticleAdminService ArticlesService
+
+<PageTitle>Cikkek szerkesztése</PageTitle>
+<main>
+    <h1>Cikkek szerkesztése</h1>
+    @if (_loading)
+    {
+        <p role="status">Cikkek betöltése…</p>
+    }
+    @if (_error is not null)
+    {
+        <p role="alert">@_error</p>
+        <button type="button" @onclick="LoadAsync" disabled="@_saving">Lista újratöltése</button>
+    }
+    @if (_message is not null)
+    {
+        <p role="status">@_message</p>
+    }
+    @if (!_loading)
+    {
+        <ul>
+            @foreach (var article in _articles)
+            {
+                <li><button type="button" data-article-id="@article.Id" disabled="@_saving" @onclick="() => Select(article)">@article.Title</button></li>
+            }
+        </ul>
+    }
+    @if (_editing is not null)
+    {
+        <form @onsubmit="SaveAsync" @onsubmit:preventDefault>
+            <label for="article-title">Cím</label>
+            <input id="article-title" @bind="_editing.Title" required disabled="@_saving" />
+            <label for="article-summary">Összefoglaló</label>
+            <textarea id="article-summary" @bind="_editing.Summary" disabled="@_saving"></textarea>
+            <label for="article-cover">Borítókép URL</label>
+            <input id="article-cover" type="url" @bind="_editing.CoverImageUrl" disabled="@_saving" />
+            <label for="article-content">Tartalom (Markdown)</label>
+            <textarea id="article-content" @bind="_editing.MarkdownContent" required disabled="@_saving"></textarea>
+            <label><input type="checkbox" @bind="_editing.IsPublished" disabled="@_saving" /> Közzétéve</label>
+            <button type="submit" disabled="@_saving">Mentés</button>
+        </form>
+    }
+</main>
+
+@code {
+    private IReadOnlyList<ArticleDto> _articles = [];
+    private ArticleDto? _editing;
+    private string? _error;
+    private string? _message;
+    private bool _loading = true;
+    private bool _saving;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _error = null;
+        try
+        {
+            _articles = await ArticlesService.GetAllAsync();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or InvalidDataException
+            or AccessTokenNotAvailableException or OperationCanceledException)
+        {
+            _error = "A cikkek betöltése nem sikerült. Ellenőrizd a jogosultságot és a kapcsolatot.";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void Select(ArticleDto article)
+    {
+        _editing = new ArticleDto
+        {
+            Id = article.Id,
+            Title = article.Title,
+            MarkdownContent = article.MarkdownContent,
+            Summary = article.Summary,
+            CoverImageUrl = article.CoverImageUrl,
+            IsPublished = article.IsPublished,
+            Version = article.Version
+        };
+        _error = null;
+        _message = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_editing is null || _saving)
+        {
+            return;
+        }
+
+        _saving = true;
+        _error = null;
+        _message = null;
+        try
+        {
+            await ArticlesService.UpdateAsync(_editing);
+            _editing = null;
+            await LoadAsync();
+            if (_error is null)
+            {
+                _message = "A cikk mentése sikerült.";
+            }
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Conflict)
+        {
+            _error = "A cikk időközben megváltozott. A mentéshez töltsd újra a listát és válaszd ki újra.";
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.BadRequest)
+        {
+            _error = "Ellenőrizd a címet, a tartalmat és a nyilvános HTTPS borítókép URL-jét.";
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or AccessTokenNotAvailableException
+            or OperationCanceledException)
+        {
+            _error = "A cikk mentése nem sikerült. A változtatások nem lettek mentve.";
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

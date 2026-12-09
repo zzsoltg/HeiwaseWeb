@@ -12,6 +12,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Heiwase.App.Shared\Heiwase.App.Shared.csproj" />
     <ProjectReference Include="..\..\src\Heiwase.App.Blazor\Heiwase.App.Blazor.csproj" />
+    <ProjectReference Include="..\..\src\Heiwase.App.BlazorAdmin\Heiwase.App.BlazorAdmin.csproj" />
   </ItemGroup>
 
   <ItemGroup>

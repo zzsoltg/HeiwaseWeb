@@ -2,6 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
+using System.Net;
 
 using Heiwase.App.Api;
 using Heiwase.App.Api.Services;
@@ -14,8 +15,10 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.Azure.Cosmos;
 
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 
 namespace Heiwase.App.Tests.Unit.Api;
 
@@ -79,6 +82,171 @@ public sealed class ArticleFunctionTests
         await repository.Received(1).AddAsync(
             Arg.Is<ArticleEntity>(article => article.Title == "News" && article.MarkdownContent == "Content"),
             Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Create_Preserves_Article_Seo_Fields()
+    {
+        var repository = Substitute.For<IArticleRepository>();
+        var request = CreateRequest(CreateToken("Administrator", DateTime.UtcNow.AddMinutes(5)));
+        request.Body = new MemoryStream(Encoding.UTF8.GetBytes(
+            """{"title":"News","markdownContent":"Content","summary":"A summary","coverImageUrl":"https://heiwasemedia.blob.core.windows.net/public-media/news/cover.jpg"}"""));
+
+        var result = await new ArticleFunction(repository).CreateAsync(request);
+
+        var created = Assert.IsType<CreatedResult>(result);
+        using var json = JsonDocument.Parse(JsonSerializer.Serialize(created.Value));
+        Assert.Equal("A summary", json.RootElement.GetProperty("summary").GetString());
+        Assert.Equal("https://heiwasemedia.blob.core.windows.net/public-media/news/cover.jpg",
+            json.RootElement.GetProperty("coverImageUrl").GetString());
+    }
+
+    [Fact]
+    public async Task Create_Rejects_An_Untrusted_Cover_Image()
+    {
+        var repository = Substitute.For<IArticleRepository>();
+        var request = CreateRequest(CreateToken("Administrator", DateTime.UtcNow.AddMinutes(5)));
+        request.Body = new MemoryStream(Encoding.UTF8.GetBytes(
+            """{"title":"News","markdownContent":"Content","coverImageUrl":"https://example.com/image.jpg"}"""));
+
+        var result = await new ArticleFunction(repository).CreateAsync(request);
+
+        Assert.IsType<BadRequestObjectResult>(result);
+        await repository.DidNotReceive().AddAsync(Arg.Any<ArticleEntity>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Create_Rejects_Cover_Urls_With_Query_Parameters()
+    {
+        var repository = Substitute.For<IArticleRepository>();
+        var request = CreateRequest(CreateToken("Administrator", DateTime.UtcNow.AddMinutes(5)));
+        request.Body = new MemoryStream(Encoding.UTF8.GetBytes(
+            """{"title":"News","markdownContent":"Content","coverImageUrl":"https://heiwasemedia.blob.core.windows.net/public-media/image.jpg?token=example"}"""));
+
+        Assert.IsType<BadRequestObjectResult>(await new ArticleFunction(repository).CreateAsync(request));
+        await repository.DidNotReceive().AddAsync(Arg.Any<ArticleEntity>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Create_Uses_Server_Time_Instead_Of_Client_Modification_Time()
+    {
+        var repository = Substitute.For<IArticleRepository>();
+        var request = CreateRequest(CreateToken("Administrator", DateTime.UtcNow.AddMinutes(5)));
+        request.Body = new MemoryStream(Encoding.UTF8.GetBytes(
+            """{"title":"News","markdownContent":"Content","updatedAt":"2000-01-01T00:00:00Z"}"""));
+        var before = DateTime.UtcNow;
+
+        var result = Assert.IsType<CreatedResult>(await new ArticleFunction(repository).CreateAsync(request));
+
+        var article = Assert.IsType<ArticleDto>(result.Value);
+        Assert.NotNull(article.UpdatedAt);
+        Assert.InRange(article.UpdatedAt.Value, before, DateTime.UtcNow);
+        Assert.Equal(DateTimeKind.Utc, article.UpdatedAt.Value.Kind);
+    }
+
+    [Fact]
+    public async Task Update_Rejects_Missing_Administrator_Token()
+    {
+        var repository = Substitute.For<IArticleRepository>();
+        Assert.IsType<UnauthorizedResult>(await new ArticleFunction(repository).UpdateAsync(CreateRequest(null), "article"));
+        await repository.DidNotReceive().GetByIdAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task AdminList_RequiresAdministratorAndIncludesDrafts()
+    {
+        var repository = Substitute.For<IArticleRepository>();
+        repository.GetAllAsync(Arg.Any<CancellationToken>()).Returns([
+            new ArticleEntity { Id = "draft", Title = "Draft", IsPublished = false, Version = "\"v1\"" }
+        ]);
+        var function = new ArticleFunction(repository);
+        Assert.IsType<ForbidResult>(await function.GetAdminAsync(CreateRequest(CreateToken("Member", DateTime.UtcNow.AddMinutes(5)))));
+
+        var result = Assert.IsType<OkObjectResult>(await function.GetAdminAsync(CreateRequest(CreateToken("Administrator", DateTime.UtcNow.AddMinutes(5)))));
+        var article = Assert.Single(Assert.IsType<List<ArticleDto>>(result.Value));
+        Assert.False(article.IsPublished);
+        Assert.Equal("\"v1\"", article.Version);
+    }
+
+    [Fact]
+    public async Task PublicArticleDoesNotExposeTheEditingVersion()
+    {
+        var repository = Substitute.For<IArticleRepository>();
+        repository.GetByIdAsync("published", Arg.Any<CancellationToken>()).Returns(
+            new ArticleEntity { Id = "published", Title = "Public", IsPublished = true, Version = "\"v1\"" });
+
+        var result = Assert.IsType<OkObjectResult>(await new ArticleFunction(repository)
+            .GetByIdAsync(CreateRequest(null), "published"));
+
+        using var json = JsonDocument.Parse(JsonSerializer.Serialize(result.Value));
+        Assert.False(json.RootElement.TryGetProperty("version", out _));
+    }
+
+    [Fact]
+    public async Task Update_UsesStoredCreationTimeAndConditionalVersion()
+    {
+        var repository = Substitute.For<IArticleRepository>();
+        var created = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        repository.GetByIdAsync("article", Arg.Any<CancellationToken>()).Returns(
+            new ArticleEntity { Id = "article", CreatedAt = created, Version = "\"v1\"" });
+        var request = CreateRequest(CreateToken("Administrator", DateTime.UtcNow.AddMinutes(5)));
+        request.Body = new MemoryStream(Encoding.UTF8.GetBytes(
+            """{"title":"Updated","markdownContent":"Text","summary":"Summary","isPublished":true,"version":"\"v1\"","createdAt":"2000-01-01T00:00:00Z","updatedAt":"2000-01-01T00:00:00Z"}"""));
+        var before = DateTime.UtcNow;
+
+        var result = await new ArticleFunction(repository).UpdateAsync(request, "article");
+
+        Assert.IsType<NoContentResult>(result);
+        await repository.Received(1).UpdateIfVersionAsync(
+            Arg.Is<ArticleEntity>(article => article.Id == "article" && article.Title == "Updated"
+                && article.Summary == "Summary" && article.IsPublished && article.CreatedAt == created
+                && article.UpdatedAt >= before && article.Version == null),
+            "\"v1\"", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Update_RejectsStaleVersionWithoutWriting()
+    {
+        var repository = Substitute.For<IArticleRepository>();
+        repository.GetByIdAsync("article", Arg.Any<CancellationToken>()).Returns(
+            new ArticleEntity { Id = "article", Version = "\"v2\"" });
+        var request = CreateRequest(CreateToken("Administrator", DateTime.UtcNow.AddMinutes(5)));
+        request.Body = new MemoryStream(Encoding.UTF8.GetBytes(
+            """{"title":"Updated","markdownContent":"Text","version":"\"v1\""}"""));
+
+        Assert.IsType<ConflictObjectResult>(await new ArticleFunction(repository).UpdateAsync(request, "article"));
+        await repository.DidNotReceive().UpdateIfVersionAsync(Arg.Any<ArticleEntity>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Update_DoesNotChangeModificationTimeForUnchangedContent()
+    {
+        var repository = Substitute.For<IArticleRepository>();
+        repository.GetByIdAsync("article", Arg.Any<CancellationToken>()).Returns(new ArticleEntity
+        {
+            Id = "article", Title = "Title", MarkdownContent = "Text", Version = "\"v1\""
+        });
+        var request = CreateRequest(CreateToken("Administrator", DateTime.UtcNow.AddMinutes(5)));
+        request.Body = new MemoryStream(Encoding.UTF8.GetBytes(
+            """{"title":"Title","markdownContent":"Text","version":"\"v1\""}"""));
+
+        Assert.IsType<NoContentResult>(await new ArticleFunction(repository).UpdateAsync(request, "article"));
+        await repository.DidNotReceive().UpdateIfVersionAsync(Arg.Any<ArticleEntity>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Update_ReturnsConflictWhenConcurrentWriteWins()
+    {
+        var repository = Substitute.For<IArticleRepository>();
+        repository.GetByIdAsync("article", Arg.Any<CancellationToken>()).Returns(
+            new ArticleEntity { Id = "article", Version = "\"v1\"" });
+        repository.UpdateIfVersionAsync(Arg.Any<ArticleEntity>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new CosmosException("Precondition failed", HttpStatusCode.PreconditionFailed, 0, "test", 0));
+        var request = CreateRequest(CreateToken("Administrator", DateTime.UtcNow.AddMinutes(5)));
+        request.Body = new MemoryStream(Encoding.UTF8.GetBytes(
+            """{"title":"Updated","markdownContent":"Text","version":"\"v1\""}"""));
+
+        Assert.IsType<ConflictObjectResult>(await new ArticleFunction(repository).UpdateAsync(request, "article"));
     }
 
     [Theory]

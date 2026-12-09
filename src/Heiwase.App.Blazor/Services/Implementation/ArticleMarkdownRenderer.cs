@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using AngleSharp.Html.Parser;
 using Ganss.Xss;
 using Heiwase.App.Blazor.Services.Interface;
+using Heiwase.App.Shared.Models;
 using Markdig;
 
 namespace Heiwase.App.Blazor.Services.Implementation;
@@ -27,7 +28,7 @@ public sealed partial class ArticleMarkdownRenderer : IArticleMarkdownRenderer
         var document = new HtmlParser().ParseDocument(sanitizer.Sanitize(Markdown.ToHtml(markdown, Pipeline)));
         var body = document.Body!;
 
-        foreach (var image in body.QuerySelectorAll("img").Where(image => !IsAllowedImage(image.GetAttribute("src"))))
+        foreach (var image in body.QuerySelectorAll("img").Where(image => !PublicMediaUrl.IsAllowed(image.GetAttribute("src"))))
         {
             image.Replace(document.CreateTextNode(image.GetAttribute("alt") ?? string.Empty));
         }
@@ -117,29 +118,11 @@ public sealed partial class ArticleMarkdownRenderer : IArticleMarkdownRenderer
         var document = new HtmlParser().ParseDocument(Markdown.ToHtml(markdown, Pipeline));
         return document.QuerySelectorAll("img")
             .Select(image => image.GetAttribute("src"))
-            .FirstOrDefault(IsAllowedImage);
+            .FirstOrDefault(PublicMediaUrl.IsAllowed);
     }
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex Whitespace();
-
-    private static bool IsAllowedImage(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value)
-            || !Uri.TryCreate(value, UriKind.Absolute, out var uri)
-            || uri.Scheme != Uri.UriSchemeHttps
-            || !string.Equals(uri.IdnHost, "heiwasemedia.blob.core.windows.net", StringComparison.OrdinalIgnoreCase)
-            || !uri.IsDefaultPort
-            || !string.IsNullOrEmpty(uri.UserInfo))
-        {
-            return false;
-        }
-
-        var path = Uri.UnescapeDataString(uri.AbsolutePath);
-        return path.StartsWith("/public-media/", StringComparison.Ordinal)
-            && !path.Contains('\\')
-            && !path.Split('/').Any(segment => segment is "." or "..");
-    }
 
     private static bool IsAllowedLink(string href)
     {

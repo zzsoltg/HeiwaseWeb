@@ -109,6 +109,14 @@ Without that, the API will only accept the public GET requests, and the Applicat
 
 **Article creation:** `POST /api/articles` requires an Entra ID bearer access token for the API with the `Administrator` app role. Configure and assign that role in the Entra application before using the admin portal. The public article GET endpoints do not require authentication.
 
+The admin portal's `/articles` page uses authenticated `GET /api/admin/articles` and `PUT /api/admin/articles/{id}` endpoints. Edits include the version returned by the admin list; a concurrent change returns HTTP 409 instead of overwriting it. Set the admin app's `ApiBaseUrl` to the trusted HTTPS API origin, and configure the Function App's CORS allowlist and Entra redirect URIs for the actual admin origin. Never use a wildcard CORS origin for the admin portal.
+
+**SEO configuration:** Set `Seo:CanonicalBaseUrl` in the Blazor app configuration and `Seo__CanonicalBaseUrl` in the Functions app settings to the same absolute HTTPS site origin. The Functions endpoint `/api/sitemap.xml` generates the published-article sitemap and returns an error if its origin is not configured. Older articles without a known modification date omit `lastmod`.
+
+Article cover images must use an HTTPS URL under the public media container without a query string or fragment. Signed URLs must not be used in public metadata.
+
+The standalone WebAssembly app only updates metadata after JavaScript runs. The current Static Web Apps fallback does not serve the sitemap at `/sitemap.xml` or provide article-specific initial HTML, so non-JavaScript crawlers and social previews require the separately planned hosting integration. Do not advertise a root sitemap URL until that routing is configured and verified.
+
 **Public articles:** The home page loads published articles from `GET /api/articles`; `/news/{id}` loads the individual article from `GET /api/articles/{id}`. The public site's `ApiBaseUrl` selects the API. Article content is Markdown, rendered with Markdig and sanitized before it is displayed. Use standard Markdown for images, for example `![Karate practice](https://heiwasemedia.blob.core.windows.net/public-media/img/example.jpg)`. Image files must already exist in the site's `public-media` Blob Storage container; the example path is illustrative. Only HTTPS image URLs for that container are displayed, and loading an image sends a request to Blob Storage. Invalid image references are not loaded. Article-image authoring and storage validation are tracked separately in #165.
 
 For other administrator-only API functions, wrap the protected work in `AdministratorAuthorization.ExecuteAsync(req, () => ProtectedActionAsync(req))`. The action runs only after successful bearer-token and administrator-role checks; otherwise the method returns HTTP 401 or 403.
