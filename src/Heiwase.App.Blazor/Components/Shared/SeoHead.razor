@@ -1,0 +1,73 @@
+@using Heiwase.App.Blazor.Configuration
+@using Heiwase.App.Shared.Models
+@using System.Text.Json
+@using System.Globalization
+@inject SeoSettings Settings
+@inject NavigationManager Navigation
+
+<HeadContent>
+    @if (!IsCanonicalHost)
+    {
+        <meta name="robots" content="noindex" />
+    }
+    <meta name="description" content="@Description" />
+    <link rel="canonical" href="@CanonicalUrl" />
+    <meta property="og:type" content="@Type" />
+    <meta property="og:title" content="@Title" />
+    <meta property="og:description" content="@Description" />
+    <meta property="og:url" content="@CanonicalUrl" />
+    <meta property="og:image" content="@Image" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="@Title" />
+    <meta name="twitter:description" content="@Description" />
+    <meta name="twitter:image" content="@Image" />
+    <script type="application/ld+json">@((MarkupString)StructuredData)</script>
+</HeadContent>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Description { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Path { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string Image { get; set; } = string.Empty;
+    [Parameter] public string Type { get; set; } = "website";
+    [Parameter] public ArticleDto? Article { get; set; }
+
+    private string CanonicalUrl => new Uri(Settings.CanonicalBaseUrl, Path).AbsoluteUri;
+    private bool IsCanonicalHost => Uri.Compare(
+        new Uri(Navigation.BaseUri),
+        Settings.CanonicalBaseUrl,
+        UriComponents.SchemeAndServer,
+        UriFormat.SafeUnescaped,
+        StringComparison.OrdinalIgnoreCase) == 0;
+
+    private string StructuredData
+    {
+        get
+        {
+            var data = new Dictionary<string, object>
+            {
+                ["@context"] = "https://schema.org",
+                ["@type"] = Article is null ? "Organization" : "Article",
+                ["url"] = Article is null ? Settings.CanonicalBaseUrl.AbsoluteUri : CanonicalUrl
+            };
+
+            if (Article is null)
+            {
+                data["name"] = "Heiwase Karate Szeged";
+                data["logo"] = Image;
+            }
+            else
+            {
+                data["headline"] = Article.Title;
+                data["description"] = Description;
+                data["image"] = Image;
+                if (Article.UpdatedAt is { Kind: DateTimeKind.Utc } updatedAt)
+                {
+                    data["dateModified"] = updatedAt.ToString("O", CultureInfo.InvariantCulture);
+                }
+            }
+
+            return JsonSerializer.Serialize(data);
+        }
+    }
+}

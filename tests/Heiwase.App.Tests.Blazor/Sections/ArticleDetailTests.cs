@@ -1,4 +1,5 @@
 using Bunit;
+using System.Text.Json;
 
 using Heiwase.App.Blazor.Components.Pages;
 using Heiwase.App.Blazor.Services.Implementation;
@@ -6,6 +7,7 @@ using Heiwase.App.Blazor.Services.Interface;
 using Heiwase.App.Shared.Models;
 using Heiwase.App.Tests.Blazor.Support;
 
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Heiwase.App.Tests.Blazor.Sections;
@@ -30,6 +32,113 @@ public sealed class ArticleDetailTests : SiteTestContext
     }
 
     [Fact]
+    public void ArticleMetadataUsesItsSummaryAndCover()
+    {
+        var source = new FakeArticles();
+        Services.AddSingleton<IArticleService>(source);
+        Services.AddSingleton<IArticleMarkdownRenderer, ArticleMarkdownRenderer>();
+        var head = Render<HeadOutlet>();
+        Render<ArticleDetail>(parameters => parameters.Add(p => p.Id, "first"));
+        source.Detail.SetResult(new ArticleDto
+        {
+            Id = "first",
+            Title = "Article title",
+            MarkdownContent = "Body",
+            Summary = "Article summary",
+            CoverImageUrl = "https://heiwasemedia.blob.core.windows.net/public-media/img/logo.png"
+        });
+
+        head.WaitForAssertion(() =>
+        {
+            Assert.Equal("Article title", head.Find("meta[property='og:title']").GetAttribute("content"));
+            Assert.Equal("Article summary", head.Find("meta[name='description']").GetAttribute("content"));
+            Assert.Equal("https://heiwasemedia.blob.core.windows.net/public-media/img/logo.png",
+                head.Find("meta[property='og:image']").GetAttribute("content"));
+            Assert.Equal("https://example.test/news/first",
+                head.Find("link[rel='canonical']").GetAttribute("href"));
+        });
+    }
+
+    [Fact]
+    public void EmptyExcerptFallsBackToTheArticleTitle()
+    {
+        var source = new FakeArticles();
+        Services.AddSingleton<IArticleService>(source);
+        Services.AddSingleton<IArticleMarkdownRenderer, ArticleMarkdownRenderer>();
+        var head = Render<HeadOutlet>();
+        Render<ArticleDetail>(parameters => parameters.Add(p => p.Id, "first"));
+        source.Detail.SetResult(new ArticleDto { Id = "first", Title = "Article title", MarkdownContent = "# Heading" });
+
+        head.WaitForAssertion(() =>
+            Assert.Equal("Article title", head.Find("meta[name='description']").GetAttribute("content")));
+    }
+
+    [Fact]
+    public void NonCanonicalHostIsMarkedNoIndex()
+    {
+        var source = new FakeArticles();
+        Services.AddSingleton<IArticleService>(source);
+        Services.AddSingleton<IArticleMarkdownRenderer, ArticleMarkdownRenderer>();
+        var head = Render<HeadOutlet>();
+        Render<ArticleDetail>(parameters => parameters.Add(p => p.Id, "first"));
+        source.Detail.SetResult(new ArticleDto { Id = "first", Title = "Article title", MarkdownContent = "Body" });
+
+        head.WaitForAssertion(() =>
+            Assert.Equal("noindex", head.Find("meta[name='robots']").GetAttribute("content")));
+    }
+
+    [Fact]
+    public void MetadataDoesNotPublishSignedImageUrls()
+    {
+        var source = new FakeArticles();
+        Services.AddSingleton<IArticleService>(source);
+        Services.AddSingleton<IArticleMarkdownRenderer, ArticleMarkdownRenderer>();
+        var head = Render<HeadOutlet>();
+        Render<ArticleDetail>(parameters => parameters.Add(p => p.Id, "first"));
+        source.Detail.SetResult(new ArticleDto
+        {
+            Id = "first",
+            Title = "Title",
+            MarkdownContent = "Body",
+            CoverImageUrl = "https://heiwasemedia.blob.core.windows.net/public-media/image.jpg?token=example"
+        });
+
+        head.WaitForAssertion(() =>
+            Assert.Equal("https://heiwasemedia.blob.core.windows.net/public-media/img/logo.png",
+                head.Find("meta[property='og:image']").GetAttribute("content")));
+    }
+
+    [Fact]
+    public void ArticleStructuredDataContainsRealMetadataAndEscapesHtml()
+    {
+        var source = new FakeArticles();
+        Services.AddSingleton<IArticleService>(source);
+        Services.AddSingleton<IArticleMarkdownRenderer, ArticleMarkdownRenderer>();
+        var head = Render<HeadOutlet>();
+        Render<ArticleDetail>(parameters => parameters.Add(p => p.Id, "first"));
+        source.Detail.SetResult(new ArticleDto
+        {
+            Id = "first",
+            Title = "Title </script><script>alert(1)</script>",
+            MarkdownContent = "Body",
+            CreatedAt = new DateTime(2026, 12, 1, 10, 30, 0, DateTimeKind.Utc)
+        });
+
+        head.WaitForAssertion(() =>
+        {
+            var script = head.Find("script[type='application/ld+json']");
+            var content = script.TextContent;
+            Assert.DoesNotContain("</script>", content, StringComparison.OrdinalIgnoreCase);
+            using var json = JsonDocument.Parse(content);
+            Assert.Equal("Article", json.RootElement.GetProperty("@type").GetString());
+            Assert.Equal("Title </script><script>alert(1)</script>", json.RootElement.GetProperty("headline").GetString());
+            Assert.Equal("https://example.test/news/first", json.RootElement.GetProperty("url").GetString());
+            Assert.False(json.RootElement.TryGetProperty("datePublished", out _));
+            Assert.False(json.RootElement.TryGetProperty("dateModified", out _));
+        });
+    }
+
+    [Fact]
     public void ShowsMissingArticle()
     {
         var source = new FakeArticles();
@@ -38,6 +147,23 @@ public sealed class ArticleDetailTests : SiteTestContext
         Services.AddSingleton<IArticleMarkdownRenderer, ArticleMarkdownRenderer>();
         var cut = Render<ArticleDetail>(parameters => parameters.Add(p => p.Id, "missing"));
         cut.WaitForAssertion(() => Assert.NotEmpty(cut.FindAll(".article-not-found")));
+    }
+
+    [Fact]
+    public void MissingArticleClearsArticleMetadataAndIsNotIndexable()
+    {
+        var source = new FakeArticles();
+        Services.AddSingleton<IArticleService>(source);
+        Services.AddSingleton<IArticleMarkdownRenderer, ArticleMarkdownRenderer>();
+        var head = Render<HeadOutlet>();
+        Render<ArticleDetail>(parameters => parameters.Add(p => p.Id, "missing"));
+        source.Detail.SetResult(null);
+
+        head.WaitForAssertion(() =>
+        {
+            Assert.Equal("noindex", head.Find("meta[name='robots']").GetAttribute("content"));
+            Assert.Empty(head.FindAll("meta[property='og:title']"));
+        });
     }
 
     [Fact]

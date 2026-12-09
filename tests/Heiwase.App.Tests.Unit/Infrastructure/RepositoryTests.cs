@@ -1,10 +1,12 @@
 using System.Net;
 
 using Heiwase.App.Infrastructure.DataAccess;
+using Heiwase.App.Infrastructure.Configuration;
 using Heiwase.App.Infrastructure.Entities;
 using Heiwase.App.Infrastructure.Repository;
 
 using Microsoft.Azure.Cosmos;
+using Microsoft.Extensions.Options;
 
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
@@ -128,6 +130,19 @@ public sealed class RepositoryTests
 
         await _container.Received(1).ReplaceItemAsync(
             entity, "7", new PartitionKey("7"), Arg.Any<ItemRequestOptions>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ArticleUpdateRequiresMatchingCosmosVersion()
+    {
+        _provider.GetContainerAsync("articles", Arg.Any<CancellationToken>()).Returns(_container);
+        var repository = new ArticleRepository(_provider, Options.Create(new CosmosDbOptions()));
+        var entity = new ArticleEntity { Id = "7", Title = "Updated" };
+
+        await repository.UpdateIfVersionAsync(entity, "\"v1\"");
+
+        await _container.Received(1).ReplaceItemAsync(entity, "7", new PartitionKey("7"),
+            Arg.Is<ItemRequestOptions>(options => options.IfMatchEtag == "\"v1\""), Arg.Any<CancellationToken>());
     }
 
     [Fact]

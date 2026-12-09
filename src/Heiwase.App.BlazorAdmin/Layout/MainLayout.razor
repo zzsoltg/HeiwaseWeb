@@ -1,4 +1,8 @@
 @inherits LayoutComponentBase
 <LoginDisplay />
 
+<AuthorizeView Roles="Administrator">
+    <Authorized><nav><a href="/articles">Cikkek szerkesztése</a></nav></Authorized>
+</AuthorizeView>
+
 @Body

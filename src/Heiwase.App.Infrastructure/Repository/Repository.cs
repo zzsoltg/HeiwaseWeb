@@ -103,6 +103,6 @@ internal abstract class Repository<T> : IRepository<T> where T : BaseEntity
         return results;
     }
 
-    private Task<Container> GetContainerAsync(CancellationToken cancellationToken)
+    protected Task<Container> GetContainerAsync(CancellationToken cancellationToken)
         => _containerProvider.GetContainerAsync(_containerName, cancellationToken);
 }
