@@ -4,12 +4,29 @@ using System.Text.Json;
 using Bunit;
 using Heiwase.App.BlazorAdmin.Pages;
 using Heiwase.App.BlazorAdmin.Services;
+using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
+using Microsoft.AspNetCore.Components.WebAssembly.Authentication.Internal;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Heiwase.App.Tests.Blazor;
 
 public sealed class ArticleAdminTests : BunitContext
 {
+    [Theory]
+    [InlineData("""{"name":"Admin","roles":["Administrator"]}""", true)]
+    [InlineData("""{"name":"Admin","roles":["Other","Administrator"]}""", true)]
+    [InlineData("""{"name":"Admin","roles":"Administrator"}""", true)]
+    [InlineData("""{"name":"User","roles":["Other"]}""", false)]
+    [InlineData("""{"name":"User"}""", false)]
+    public async Task EntraRoleClaimsAuthorizeOnlyAssignedAdministrators(string json, bool authorized)
+    {
+        var account = JsonSerializer.Deserialize<RemoteUserAccount>(json)!;
+        var factory = new RolesAccountClaimsPrincipalFactory(new TokenProviderAccessor());
+        var principal = await factory.CreateUserAsync(account, new RemoteAuthenticationUserOptions { RoleClaim = "roles" });
+
+        Assert.Equal(authorized, principal.IsInRole("Administrator"));
+    }
+
     [Fact]
     public void AdminCanEditSummaryWithTheArticleVersion()
     {
@@ -49,6 +66,11 @@ public sealed class ArticleAdminTests : BunitContext
             Assert.Equal("Unsaved summary", page.Find("#article-summary").GetAttribute("value"));
             Assert.DoesNotContain("sikerült", page.Markup, StringComparison.OrdinalIgnoreCase);
         });
+    }
+
+    private sealed class TokenProviderAccessor : IAccessTokenProviderAccessor
+    {
+        public IAccessTokenProvider TokenProvider => throw new NotSupportedException();
     }
 
     private sealed class AdminHandler : HttpMessageHandler
